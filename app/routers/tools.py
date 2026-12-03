@@ -146,7 +146,11 @@ async def demo_evaluar(request: Request):
             state["examples"], on_progress=lambda m: logs.append(m),
         )
         state["result"] = r
-        return JSONResponse({"ok": True, "result": r, "logs": logs})
+        # Incluir las imágenes de las diapositivas para el feedback visual
+        images = [{"slideNumber": s["pageNumber"],
+                   "dataUrl": f'data:{s["mimeType"]};base64,{s["base64"]}'}
+                  for s in state["slides"]]
+        return JSONResponse({"ok": True, "result": r, "logs": logs, "images": images})
     except Exception as e:
         return JSONResponse({"error": str(e)}, status_code=400)
 
@@ -154,7 +158,10 @@ async def demo_evaluar(request: Request):
 @router.get("/demo/resultado")
 def demo_resultado(request: Request):
     state = _state(request, True)
-    return JSONResponse({"result": state.get("result")})
+    images = [{"slideNumber": s["pageNumber"],
+               "dataUrl": f'data:{s["mimeType"]};base64,{s["base64"]}'}
+              for s in state["slides"]]
+    return JSONResponse({"result": state.get("result"), "images": images})
 
 
 @router.post("/demo/reset")

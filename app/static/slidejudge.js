@@ -2,7 +2,7 @@
 (function(){
   var $ = function(id){return document.getElementById(id);};
   var BASE="/demo";
-  var STATE={refs:[],lista:[],configCargada:false};
+  var STATE={refs:[],lista:[],configCargada:false,images:{}};
   function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
   function post(path,body,isForm){
     var opts=isForm?{method:"POST",body:body}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body||{})};
@@ -87,24 +87,79 @@
       $("logs").textContent=(d.logs||[]).join("\n");
       $("panel-subir").style.display="none";
       $("panel-resultados").style.display="block";
-      var r=d.result;
-      $("valoracion-global").textContent="Valoración global: "+r.overallAssessment;
-      $("resumen").textContent=r.summary;
-      $("info-modelo").textContent="Evaluado con "+r.model;
-      $("criterios").innerHTML=(r.criteria||[]).map(function(c){
-        return '<div class="card" style="padding:10px;margin:6px 0"><strong>'+esc(c.name)+'</strong><p class="small">'+esc(c.feedback)+'</p></div>';
-      }).join("");
-      $("diapositivas").innerHTML=(r.slides||[]).map(function(s){
-        return '<div class="card" style="padding:10px;margin:6px 0"><strong>'+s.slideNumber+'. '+esc(s.title)+'</strong>'+
-          '<p class="small"><strong>Fortalezas:</strong> '+esc((s.strengths||[]).join("; "))+'</p>'+
-          '<p class="small"><strong>Mejoras:</strong> '+esc((s.improvements||[]).join("; "))+'</p></div>';
-      }).join("");
+      STATE.images={};(d.images||[]).forEach(function(im){STATE.images[im.slideNumber]=im.dataUrl;});
+      renderResultado(d.result);
     }).catch(function(e){$("logs").textContent="Error: "+e.message;});
+  }
+  function renderResultado(r){
+    $("valoracion-global").textContent="Valoración global: "+r.overallAssessment;
+    $("resumen").textContent=r.summary;
+    $("info-modelo").textContent="Evaluado con "+r.model;
+    $("criterios").innerHTML=(r.criteria||[]).map(function(c){
+      return '<div class="card" style="padding:10px;margin:6px 0"><strong>'+esc(c.name)+'</strong><p class="small">'+esc(c.feedback)+'</p></div>';
+    }).join("");
+    // Vista desplegable diapositiva + feedback (split view)
+    $("diapositivas").innerHTML=(r.slides||[]).map(function(s,i){
+      return slideFeedbackHTML(s,i);
+    }).join("");
+    // Abrir la primera por defecto
+    var first=$("slide-body-0");if(first){first.style.display="block";}
+  }
+
+  function slideFeedbackHTML(s,i){
+    var img=STATE.images[s.slideNumber];
+    var strengths=(s.strengths||[]).map(function(x){return '<li><span style="color:#10b981">●</span> '+esc(x)+'</li>';}).join("");
+    var improvements=(s.improvements||[]).map(function(x){return '<li><span style="color:#f59e0b">●</span> '+esc(x)+'</li>';}).join("");
+    var sinComentarios=(!strengths&&!improvements)?'<p class="small">Sin comentarios adicionales para esta diapositiva.</p>':"";
+    var preview=img
+      ? '<div style="cursor:pointer;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;background:#f3f4f6" onclick="abrirModal('+s.slideNumber+')">'+
+          '<img src="'+img+'" alt="Diapositiva '+s.slideNumber+'" style="width:100%;max-height:240px;object-fit:contain;display:block" />'+
+          '<div style="text-align:center;font-size:11px;color:#6b7280;padding:4px">🔍 Ampliar vista</div></div>'
+      : '<div style="border:1px dashed #d1d5db;border-radius:8px;padding:24px;text-align:center;color:#9ca3af;font-size:12px">Vista previa no disponible</div>';
+    return '<div class="card" style="padding:0;margin:8px 0;overflow:hidden">'+
+      '<button type="button" onclick="toggleSlide('+i+')" style="width:100%;display:flex;justify-content:space-between;align-items:center;padding:12px;background:none;border:none;cursor:pointer;text-align:left">'+
+        '<span style="display:flex;align-items:center;gap:10px">'+
+          '<span style="width:34px;height:34px;border-radius:8px;background:#f3f4f6;border:1px solid #e5e7eb;display:flex;align-items:center;justify-content:center;font-weight:700">'+s.slideNumber+'</span>'+
+          '<span><strong style="font-size:14px">'+esc(s.title||("Diapositiva "+s.slideNumber))+'</strong><br><span class="small">Diapositiva '+s.slideNumber+'</span></span>'+
+        '</span><span id="chev-'+i+'" style="transition:transform .2s">▼</span>'+
+      '</button>'+
+      '<div id="slide-body-'+i+'" style="display:none;border-top:1px solid #e5e7eb;padding:14px">'+
+        '<div style="display:grid;grid-template-columns:5fr 7fr;gap:18px">'+
+          '<div>'+preview+'</div>'+
+          '<div>'+
+            (strengths?'<div style="margin-bottom:12px"><div style="font-size:11px;font-weight:800;color:#166534;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">✓ Puntos fuertes</div><ul style="list-style:none;padding:0;margin:0;font-size:12px;line-height:1.6">'+strengths+'</ul></div>':"")+
+            (improvements?'<div><div style="font-size:11px;font-weight:800;color:#92400e;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">🔧 Recomendaciones</div><ul style="list-style:none;padding:0;margin:0;font-size:12px;line-height:1.6">'+improvements+'</ul></div>':"")+
+            sinComentarios+
+          '</div>'+
+        '</div>'+
+      '</div>'+
+    '</div>';
+  }
+
+  function toggleSlide(i){
+    var b=$("slide-body-"+i),c=$("chev-"+i);
+    if(!b)return;
+    var abrir=b.style.display!=="block";
+    b.style.display=abrir?"block":"none";
+    c.style.transform=abrir?"rotate(180deg)":"";
+  }
+  function abrirModal(n){
+    var img=STATE.images[n];if(!img)return;
+    var overlay=document.createElement("div");
+    overlay.style.cssText="position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.85);display:flex;align-items:center;justify-content:center;padding:20px";
+    overlay.onclick=function(){overlay.remove();};
+    var box=document.createElement("div");
+    box.style.cssText="background:#fff;border-radius:12px;padding:12px;max-width:95vw;max-height:90vh;overflow:auto";
+    box.onclick=function(e){e.stopPropagation();};
+    box.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><strong>Diapositiva '+n+'</strong><button class="btn btn-sm" onclick="this.closest(\'div[style*=fixed]\').remove()">✕ Cerrar</button></div>'+
+      '<img src="'+img+'" style="max-width:90vw;max-height:78vh;object-fit:contain;border-radius:8px" />';
+    overlay.appendChild(box);document.body.appendChild(overlay);
   }
   function reset(){post("/reset",{}).then(function(){location.reload();});}
 
   window.guardarConfig=guardarConfig;window.probar=probar;window.subirRubrica=subirRubrica;
   window.guardarRubrica=guardarRubrica;window.anadirRef=anadirRef;window.quitarRef=quitarRef;
   window.subirPresentacion=subirPresentacion;window.evaluar=evaluar;window.reset=reset;
+  window.toggleSlide=toggleSlide;window.abrirModal=abrirModal;
   renderRefs();
 })();
