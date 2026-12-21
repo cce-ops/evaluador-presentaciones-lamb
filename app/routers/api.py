@@ -1,93 +1,66 @@
 """Endpoint proxy de análisis con IA.
 
-El frontend envía los archivos (ya extraídos en el navegador) y este endpoint
-los reenvía al servicio de IA de la universidad usando credenciales de servidor
-configuradas por el administrador en /admin (ia_base_url, ia_api_key, ia_model).
+El frontend envía los archivos (ya extraídos en el navegador o en servidor) y
+este endpoint los reenvía al servicio de IA configurado por el administrador
+en `/admin` (`ia_base_url`, `ia_api_key`, `ia_model`). No hay BYOK: el
+navegador nunca ve ni envía claves de IA.
 
-NOTA: el formato de llamada y la URL dependen del proveedor de IA que la
-universidad proporcione. A continuación se usa un esquema compatible con
-Gemini como plantilla; habrá que adaptar la URL, los encabezados y el cuerpo
-de la petición según lo que indique Servicios TI.
+El formato de llamada usa un esquema compatible con Gemini generateContent;
+si el proveedor de la universidad cambia, solo hay que adaptar
+`app/ia_client.py`.
 """
+
+from __future__ import annotations
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
-import httpx
 
-from .. import settings_store
+from .. import ia_client
 
 router = APIRouter()
 
 
-def _normalizar_ia_respuesta(data: dict) -> dict:
-    obj = data or {}
-    simulador = obj.get("simulador") or {}
-    feedback = obj.get("feedbackIA") or ""
-    errores = obj.get("erroresTypicos") or []
-    if not isinstance(errores, list):
-        errores = []
-    return {
-        "simulador": simulador,
-        "feedbackIA": str(feedback),
-        "erroresTypicos": errores,
-    }
+# Alias mantenidos por compatibilidad con pruebas y otras herramientas del bloque.
+_texto_desde_respuesta = ia_client._texto_desde_respuesta
+_parsear_json_de_texto = ia_client._parsear_json_de_texto
+_normalizar_ia_respuesta = ia_client.normalizar_respuesta
 
 
 @router.post("/api/analizar")
 async def api_analizar(request: Request):
-    ia_base = settings_store.get("ia_base_url")
-    ia_key = settings_store.get("ia_api_key")
-    ia_model = settings_store.get("ia_model")
-
-    if not all([ia_base, ia_key, ia_model]):
-        return JSONResponse(
-            {"error": "Servicio de IA no configurado. Contacte con el administrador (/admin)."},
-            status_code=500,
-        )
+    try:
+        ia_client.configuracion()
+    except ia_client.IANotConfigured as e:
+        return JSONResponse({"error": str(e)}, status_code=500)
 
     try:
         body = await request.json()
     except Exception:
         return JSONResponse({"error": "Cuerpo de petición inválido."}, status_code=400)
+    if not isinstance(body, dict):
+        return JSONResponse({"error": "Cuerpo de petición inválido."}, status_code=400)
 
     tarea = body.get("tarea", "inventario")
-    archivos = body.get("archivos", [])
+    archivos = body.get("archivos", [])  # metadatos de archivos (informativo)
     prompt = body.get("prompt", "")
     partes_extra = body.get("partes", [])
 
-    partes = [{"text": prompt}]
-    for p in partes_extra:
-        if isinstance(p, dict):
-            partes.append(p)
-
-    url = f"{ia_base.rstrip('/')}/models/{ia_model}:generateContent?key={ia_key}"
-
-    payload = {
-        "contents": [{"parts": partes}],
-        "generationConfig": {
-            "temperature": 0.3,
-            "maxOutputTokens": 1200,
-        },
-    }
-
     try:
-        async with httpx.AsyncClient(timeout=90.0) as client:
-            resp = await client.post(url, json=payload)
-    except httpx.RequestError as e:
-        return JSONResponse({"error": f"No se pudo contactar con el servicio de IA: {str(e)}"}, status_code=502)
-
-    if resp.status_code >= 400:
-        return JSONResponse(
-            {"error": f"El servicio de IA respondió {resp.status_code}: {resp.text[:200]}"},
-            status_code=502,
+        data = await ia_client.generar_texto(
+            prompt if isinstance(prompt, str) else str(prompt or ""),
+            partes_extra=partes_extra if isinstance(partes_extra, list) else [],
+            max_tokens=1200,
+            timeout=90.0,
         )
+    except ia_client.IANotConfigured as e:
+        return JSONResponse({"error": str(e)}, status_code=500)
+    except ia_client.IAError as e:
+        return JSONResponse({"error": str(e)}, status_code=502)
 
-    try:
-        data = resp.json()
-    except Exception:
-        return JSONResponse({"error": "Respuesta inválida del servicio de IA."}, status_code=502)
-
-    resultado = _normalizar_ia_respuesta(data)
+    resultado = ia_client.normalizar_respuesta(data)
+    # Se añaden metadatos útiles sin incluir nunca credenciales.
+    resultado["tarea"] = tarea
+    resultado["archivos"] = archivos if isinstance(archivos, list) else []
     return JSONResponse(resultado)
 
 

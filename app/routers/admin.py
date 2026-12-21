@@ -1,9 +1,9 @@
 """Consola de administración.
 
 Custodiada por un único nombre de usuario + contraseña del entorno
-(ADMIN_USERNAME / ADMIN_PASSWORD). El administrador establece la configuración
-de tiempo de ejecución aquí — URL y clave de LAMB, y consumer key + secret de
-LTI — y lee la URL de lanzamiento LTI para registrar en el LMS.
+(ADMIN_USERNAME / ADMIN_PASSWORD). El administrador establece aquí la
+configuración de tiempo de ejecución — LAMB, credenciales LTI y servicio de
+IA de la universidad — y lee la URL de lanzamiento LTI para registrar en el LMS.
 
 Los secretos son de escritura sola en el formulario: muestra si cada uno está
 configurado, nunca su valor, y un campo en blanco al guardar significa
@@ -66,6 +66,7 @@ def admin_page(request: Request):
     return templates.TemplateResponse(request, "admin.html", {
         "settings": settings_store.public_view(),
         "configured": settings_store.is_configured(),
+        "ia_configured": settings_store.is_ia_configured(),
         "lti_launch_url": config.LTI_LAUNCH_URL,
         "saved": request.query_params.get("saved") == "1",
     })
@@ -78,14 +79,14 @@ async def save_settings(request: Request):
     form = await request.form()
 
     # Valores no secretos: siempre tomar lo enviado (si está presente).
-    for key in ("lamb_api_base", "lti_consumer_key"):
+    for key in ("lamb_api_base", "lti_consumer_key", "ia_base_url", "ia_model"):
         value = (form.get(key) or "").strip()
         if value:
             settings_store.set_value(key, value)
 
     # Valores secretos: actualizar solo cuando se proporcione un valor nuevo;
     # un campo en blanco significa "mantener el secreto actual".
-    for key in ("lamb_api_key", "lti_secret"):
+    for key in ("lamb_api_key", "lti_secret", "ia_api_key"):
         value = (form.get(key) or "").strip()
         if value:
             settings_store.set_value(key, value)

@@ -1,11 +1,11 @@
-"""herramientas-ingenieria-lamb — tool educativo conectado a LAMB por LTI 1.1.
+"""SlideJudge — Evaluador de presentaciones con IA, conectado a LAMB por LTI 1.1.
 
 Punto de entrada FastAPI. Monta:
   - LTI launch + validación OAuth
   - Chat de estudiante (streaming desde LAMB)
-  - Setup y dashboard de profesorado (roster, notas, passback al LMS)
-  - Consola de administración (/admin)
-  - Las tres herramientas de ingeniería (viabilidad, planificador, diseño)
+  - Setup y dashboard de profesorado
+  - Consola de administración (/admin) con configuración de IA
+  - Evaluador de presentaciones (rúbrica, referencias, evaluación con IA del servidor)
 
 Arranque:
     uvicorn app.main:app --host 0.0.0.0 --port 8080
@@ -19,7 +19,7 @@ from fastapi.templating import Jinja2Templates
 from . import db, settings_store
 from .routers import admin, api, chat, instructor, lti_launch, tools
 
-app = FastAPI(title="Herramientas de Ingeniería (LAMB)", docs_url=None, redoc_url=None)
+app = FastAPI(title="SlideJudge — Evaluador de Presentaciones (LAMB)", docs_url=None, redoc_url=None)
 
 
 @app.on_event("startup")
