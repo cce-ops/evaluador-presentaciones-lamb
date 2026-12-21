@@ -25,18 +25,6 @@
     sel.value=d.default;
     STATE.configCargada=true;
   });
-
-  function guardarConfig(){
-    post("/config",{api_key:$("api-key").value.trim(),modelo:$("modelo").value}).then(function(){
-      $("estado-key").textContent=$("api-key").value.trim()?"Clave guardada ✓":"Sin clave";
-    });
-  }
-  function probar(){
-    $("estado-key").textContent="Probando…";
-    post("/probar",{api_key:$("api-key").value.trim(),modelo:$("modelo").value}).then(function(d){
-      $("estado-key").textContent=d.ok?"✓ Conexión OK":"❌ "+(d.error||"Fallo");
-    }).catch(function(e){$("estado-key").textContent="❌ "+e.message;});
-  }
   function subirRubrica(input){
     var f=input.files[0];if(!f)return;
     var fd=new FormData();fd.append("file",f);

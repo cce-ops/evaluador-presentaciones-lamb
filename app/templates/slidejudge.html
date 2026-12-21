@@ -1,6 +1,6 @@
 {% extends "base.html" %}
-{% block title %}SlideJudge — Evaluador de Presentaciones con IA{% endblock %}
-{% block header_title %}🎯 SlideJudge — Evaluador de Presentaciones con IA{% endblock %}
+{% block title %}Evaluador de Presentaciones con IA{% endblock %}
+{% block header_title %}🎯 Evaluador de Presentaciones con IA{% endblock %}
 {% block header_sub %}Análisis estructurado con IA: contenido, estructura, diseño visual y comunicación. Sin notas numéricas.{% endblock %}
 {% block content %}
 
@@ -9,13 +9,8 @@
   <aside class="card" style="padding:12px">
     <h3 style="font-size:14px;margin-bottom:10px">⚙️ Configuración</h3>
 
-    <label>Gemini API Key <span class="help-q" data-tip="Clave de Google AI Studio. Solo en tu navegador; viaja únicamente a Gemini.">?</span></label>
-    <input type="password" id="api-key" placeholder="AIzaSy..." onchange="guardarConfig()" />
-    <button class="btn btn-sm" style="margin-top:6px" onclick="probar()">Probar conexión</button>
-    <p id="estado-key" class="small"></p>
-
     <label style="margin-top:12px">Modelo <span class="help-q" data-tip="Si falla se prueba el siguiente modelo de la cadena con reintentos de 2 s.">?</span></label>
-    <select id="modelo" onchange="guardarConfig()"></select>
+    <select id="modelo"></select>
 
     <div style="border-top:1px solid #e5e7eb;margin-top:14px;padding-top:10px">
       <h4 style="font-size:12px">📋 Rúbrica de evaluación <span class="help-q" data-tip="Pega la rúbrica o sube un TXT/PDF. La IA ajustará su feedback a esos criterios, sin notas.">?</span></h4>

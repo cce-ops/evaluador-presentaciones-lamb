@@ -16,6 +16,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 
 from .. import ia_client, sessions, settings_store
+from .. import db
 from ..tools import slides as slides_mod, evaluate as eval_mod
 
 router = APIRouter()
@@ -55,15 +56,28 @@ def _require_ia() -> JSONResponse | None:
 
 @router.get("/tools", response_class=HTMLResponse)
 def tools_page(request: Request):
-    sessions.require_instructor(request)
+    try:
+        session = sessions.resolve_session(request)
+    except HTTPException as e:
+        from fastapi.responses import HTMLResponse
+        return HTMLResponse("<h1>Sesión no válida</h1><p>Lanza la herramienta desde el LMS.</p>", status_code=e.status_code)
+    is_instructor = bool(session["is_instructor"])
+    if not is_instructor and not db.is_tool_visible_for_students(
+        "slidejudge", "", session["consumer_guid"], session["resource_link_id"]
+    ):
+        from fastapi.responses import HTMLResponse
+        return HTMLResponse("<h1>Oculto para el alumnado</h1><p>Esta herramienta está oculta por el profesorado.</p>", status_code=403)
     return templates.TemplateResponse(request, "slidejudge.html", {
-        "session_token": sessions.resolve_session(request)["token"],
+        "session_token": session["token"],
         "ia_configurada": settings_store.is_ia_configured(),
     })
 
 
 @router.get("/demo/slidejudge", response_class=HTMLResponse)
 def demo_page(request: Request):
+    if not db.is_tool_visible_for_students("slidejudge", "", "", ""):
+        from fastapi.responses import HTMLResponse
+        return HTMLResponse("<h1>Oculto para el alumnado</h1><p>Esta herramienta está oculta por el profesorado.</p>", status_code=403)
     return templates.TemplateResponse(request, "slidejudge.html", {
         "session_token": "demo",
         "ia_configurada": settings_store.is_ia_configured(),
