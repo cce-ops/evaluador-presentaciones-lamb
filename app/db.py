@@ -163,6 +163,11 @@ def upsert_user(lti_user_id: str, consumer_guid: str, username: str,
         return row["id"]
 
 
+def get_user(user_id: int):
+    with get_conn() as conn:
+        return conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+
+
 # --- nonces (protección contra replay OAuth) --------------------------------
 
 def check_and_store_nonce(nonce: str) -> bool:

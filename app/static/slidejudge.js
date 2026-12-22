@@ -19,12 +19,7 @@
   });
   document.addEventListener("mouseout",function(e){if(e.target.closest(".help-q")){var d=document.querySelector("div[style*='z-index: 99']");if(d)d.remove();}});
 
-  fetch(BASE+"/datos").then(function(r){return r.json();}).then(function(d){
-    var sel=$("modelo");sel.innerHTML="";
-    d.modelos.forEach(function(m){var o=document.createElement("option");o.value=m.id;o.textContent=m.label+(m.recommended?" ★":"");sel.appendChild(o);});
-    sel.value=d.default;
-    STATE.configCargada=true;
-  });
+  STATE.configCargada=true;
   function subirRubrica(input){
     var f=input.files[0];if(!f)return;
     var fd=new FormData();fd.append("file",f);
@@ -56,10 +51,8 @@
   }
   function subirPresentacion(input){
     var f=input.files[0];if(!f)return;
-    if(!$("api-key").value.trim()){$("estado-pres").textContent="Primero introduce tu API key de Gemini.";return;}
     var fd=new FormData();fd.append("file",f);
     $("estado-pres").textContent="Extrayendo diapositivas…";
-    guardarConfig();
     post("/presentacion/subir",fd,true).then(function(d){
       $("estado-pres").textContent=d.count+" diapositivas extraídas de "+d.fileName+".";
       STATE.lista=[];
@@ -145,7 +138,7 @@
   }
   function reset(){post("/reset",{}).then(function(){location.reload();});}
 
-  window.guardarConfig=guardarConfig;window.probar=probar;window.subirRubrica=subirRubrica;
+  window.subirRubrica=subirRubrica;
   window.guardarRubrica=guardarRubrica;window.anadirRef=anadirRef;window.quitarRef=quitarRef;
   window.subirPresentacion=subirPresentacion;window.evaluar=evaluar;window.reset=reset;
   window.toggleSlide=toggleSlide;window.abrirModal=abrirModal;

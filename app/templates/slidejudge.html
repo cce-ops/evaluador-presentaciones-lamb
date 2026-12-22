@@ -9,9 +9,6 @@
   <aside class="card" style="padding:12px">
     <h3 style="font-size:14px;margin-bottom:10px">⚙️ Configuración</h3>
 
-    <label style="margin-top:12px">Modelo <span class="help-q" data-tip="Si falla se prueba el siguiente modelo de la cadena con reintentos de 2 s.">?</span></label>
-    <select id="modelo"></select>
-
     <div style="border-top:1px solid #e5e7eb;margin-top:14px;padding-top:10px">
       <h4 style="font-size:12px">📋 Rúbrica de evaluación <span class="help-q" data-tip="Pega la rúbrica o sube un TXT/PDF. La IA ajustará su feedback a esos criterios, sin notas.">?</span></h4>
       <label class="btn btn-sm" style="display:inline-block;margin:6px 0">📎 Subir TXT/PDF<input type="file" id="file-rubrica" accept=".txt,.pdf" style="display:none" onchange="subirRubrica(this)" /></label>

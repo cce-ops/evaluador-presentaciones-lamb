@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Evaluación con IA — Herramientas{% endblock %}
+{% block header_title %}🤖 Evaluación con IA{% endblock %}
+{% block header_sub %}Elige la herramienta que quieres usar{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="grid">
+    {% for t in tools %}
+    <div class="card" style="padding:14px;margin:0;display:flex;flex-direction:column;gap:8px">
+      <div style="font-size:15px;font-weight:700">{{ t.icon }} {{ t.label }}</div>
+      <div class="small" style="flex:1">{{ t.desc }}</div>
+      <div>
+        {% if t.configured %}
+          <a href="{{ t.href }}" class="btn pri btn-sm">Abrir</a>
+        {% else %}
+          <span class="badge bg-baja">No configurada</span>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% if is_instructor %}
+  <div class="okbox" style="margin-top:12px">
+    <strong>Profesorado:</strong>
+    <a href="/setup?session={{ session_token }}" style="text-decoration:underline">Configurar actividad</a> ·
+    <a href="/dashboard?session={{ session_token }}" style="text-decoration:underline">Panel</a> ·
+    <a href="/admin" style="text-decoration:underline">Administración</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

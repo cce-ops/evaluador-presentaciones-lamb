@@ -43,6 +43,14 @@ TOOL_DB_PATH = os.getenv("TOOL_DB_PATH", "data/tool.db")
 SESSION_HOURS = int(os.getenv("SESSION_HOURS", "8"))
 ADMIN_SESSION_HOURS = int(os.getenv("ADMIN_SESSION_HOURS", "12"))
 
+# --- Portal del bloque 4 y pase SSO hacia las otras herramientas -------------
+# Secreto compartido con projectjudge, generador y lids (PORTAL_SSO_SECRET).
+# Si está vacío, el portal muestra las herramientas como "No configurada".
+PORTAL_SSO_SECRET = os.getenv("PORTAL_SSO_SECRET", "").strip()
+TOOL_PROJECTJUDGE_URL = os.getenv("TOOL_PROJECTJUDGE_URL", "http://127.0.0.1:8091").rstrip("/")
+TOOL_GENERADOR_URL = os.getenv("TOOL_GENERADOR_URL", "http://127.0.0.1:8092").rstrip("/")
+TOOL_LIDS_URL = os.getenv("TOOL_LIDS_URL", "http://127.0.0.1:8093").rstrip("/")
+
 # Protección contra replay OAuth 1.0: cuánto puede desviarse la marca de
 # tiempo de un lanzamiento, y cuánto recordamos los nonces (debe ser >= ventana).
 LTI_TIMESTAMP_WINDOW_SECONDS = 300
