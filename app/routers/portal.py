@@ -51,6 +51,33 @@ TOOLS = [
 ]
 
 
+DEMO_PATHS = {
+    "projectjudge": "/demo/projectjudge",
+    "generador": "/demo/generador",
+    "lids": "/demo/lids",
+}
+
+
+@router.get("/demo", response_class=HTMLResponse)
+def portal_demo(request: Request):
+    items = []
+    for t in TOOLS:
+        if t["url_key"] == "self":
+            href = "/demo/slidejudge"
+            configured = True
+        else:
+            base = (getattr(config, t["url_key"], "") or "").rstrip("/")
+            configured = bool(base)
+            href = f"{base}{DEMO_PATHS[t['id']]}" if configured else ""
+        items.append({**t, "href": href, "configured": configured})
+    return templates.TemplateResponse(request, "portal.html", {
+        "session_token": "demo",
+        "is_instructor": False,
+        "demo": True,
+        "tools": items,
+    })
+
+
 @router.get("/portal", response_class=HTMLResponse)
 def portal(request: Request):
     session = sessions.resolve_session(request)

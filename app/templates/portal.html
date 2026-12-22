@@ -4,6 +4,11 @@
 {% block header_sub %}Elige la herramienta que quieres usar{% endblock %}
 {% block content %}
 <div class="card">
+  {% if demo %}
+  <div class="okbox" style="margin-bottom:12px">
+    <strong>Vista de demostración</strong> (sin LTI). En producción esta página se abre desde el aula virtual.
+  </div>
+  {% endif %}
   <div class="grid">
     {% for t in tools %}
     <div class="card" style="padding:14px;margin:0;display:flex;flex-direction:column;gap:8px">
@@ -20,7 +25,7 @@
     {% endfor %}
   </div>
 
-  {% if is_instructor %}
+  {% if is_instructor and not demo %}
   <div class="okbox" style="margin-top:12px">
     <strong>Profesorado:</strong>
     <a href="/setup?session={{ session_token }}" style="text-decoration:underline">Configurar actividad</a> ·
